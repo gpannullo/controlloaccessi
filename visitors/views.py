@@ -718,6 +718,45 @@ def chiudi_accesso(request, pk):
         },
     )
 
+
+@portineria_required
+def scansione_uscita_qr(request, token):
+    """Chiude un ticket identificato dal QR e registra la riconsegna badge."""
+    accesso = get_object_or_404(
+        AccessoVisitatore.objects.select_related(
+            "visitatore", "ufficio_destinazione", "badge"
+        ),
+        token_pubblico=token,
+    )
+
+    errore = None
+    if request.method == "POST":
+        if accesso.uscita is not None:
+            errore = "Questo ticket è già stato chiuso."
+        else:
+            try:
+                ReceptionService.check_out(
+                    accesso=accesso,
+                    uscita=timezone.now(),
+                    operatore=request.user,
+                    note_chiusura="Uscita registrata tramite scansione QR; badge riconsegnato.",
+                    ip_address=_get_client_ip(request),
+                    riserva_badge_rientro=False,
+                )
+                messages.success(
+                    request,
+                    "Uscita registrata e badge riconsegnato correttamente.",
+                )
+                return redirect("portineria:scansione_uscita_qr", token=token)
+            except BusinessException as exc:
+                errore = str(exc)
+
+    return render(
+        request,
+        "visitors/scansione_uscita_qr.html",
+        {"accesso": accesso, "errore": errore},
+    )
+
 @portineria_required
 def rientro_badge(request):
     form = RientroBadgeForm(request.POST or None)
@@ -823,6 +862,7 @@ def amministratori(request):
 
 @portineria_required
 @require_POST
+@transaction.atomic
 def registra_transito_amministratore(request, pk):
     """
     Registra il passaggio indicato esplicitamente dall'operatore:
@@ -859,14 +899,18 @@ def registra_transito_amministratore(request, pk):
     # Allinea il transito manuale al registro presenze comune.
     utente = persona.utente
     adesso = timezone.now()
+    # Il registro delle timbrature usa i codici a un carattere I/U,
+    # mentre il registro amministratori usa i codici più espliciti IN/OUT.
+    # Non passare direttamente ``tipo``: il campo PostgreSQL è varchar(1).
+    verso_timbratura = "I" if tipo == TransitoAmministratore.Tipo.INGRESSO else "U"
     Timbratura.objects.create(
         utente=utente,
         origine="MANUALE_DA_PORTINERIA",
         badge=utente.badge or "",
         causale="PORT",
         registrata_il=transito.timestamp,
-        verso=tipo,
-        verso_originale=tipo,
+        verso=verso_timbratura,
+        verso_originale=verso_timbratura,
         ip=request.META.get("REMOTE_ADDR"),
     )
     utente.stato_presenza = (
@@ -876,7 +920,7 @@ def registra_transito_amministratore(request, pk):
     utente.presenza_verificata_il = adesso
     utente.presenza_fonte = "MANUALE_DA_PORTINERIA"
     utente.ultima_timbratura_il = transito.timestamp
-    utente.ultima_timbratura_verso = tipo
+    utente.ultima_timbratura_verso = verso_timbratura
     utente.ultima_timbratura_causale = "PORT"
     utente.save(update_fields=["stato_presenza", "presenza_verificata_il", "presenza_fonte", "ultima_timbratura_il", "ultima_timbratura_verso", "ultima_timbratura_causale"])
 

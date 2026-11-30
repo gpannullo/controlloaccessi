@@ -14,6 +14,7 @@ from visitors.views import (
     rettifica_badge,
     amministratori,
     registra_transito_amministratore,
+    scansione_uscita_qr,
 )
 
 
@@ -30,6 +31,7 @@ urlpatterns = [
     path("accessi/<int:pk>/chiudi/", chiudi_accesso, name="chiudi_accesso"),
     path("accessi/<int:pk>/ristampa-ticket/", ristampa_ticket, name="ristampa_ticket"),
     path("accessi/<int:pk>/rettifica-badge/", rettifica_badge, name="rettifica_badge"),
+    path("scansione-uscita/<str:token>/", scansione_uscita_qr, name="scansione_uscita_qr"),
     path("rientro-badge/", rientro_badge, name="rientro_badge"),
     path("rientro-badge/<int:badge_id>/libera/", libera_badge_rientro, name="libera_badge_rientro"),
     path("amministratori/", amministratori, name="amministratori"),

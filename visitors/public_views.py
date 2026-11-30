@@ -6,11 +6,18 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from visitors.models import AccessoVisitatore
+from visitors.permissions import is_portineria_user
 
 
 @require_GET
 def ticket_status(request, token):
     """Stato pubblico del ticket: non espone dati anagrafici."""
+    # Lo stesso QR può essere usato dall'usciere autenticato: in quel caso
+    # apre direttamente la procedura protetta di uscita, mentre per il
+    # visitatore resta invariata la pagina pubblica dello stato coda.
+    if request.user.is_authenticated and is_portineria_user(request.user):
+        from django.shortcuts import redirect
+        return redirect("portineria:scansione_uscita_qr", token=token)
     try:
         accesso = (
             AccessoVisitatore.objects
