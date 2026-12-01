@@ -1,6 +1,7 @@
 from django.contrib import admin, messages
 from django.conf import settings
 from django.shortcuts import get_object_or_404, render
+from django.core.management import call_command
 from django.urls import path, reverse
 from django.utils.html import format_html
 
@@ -101,3 +102,16 @@ class ComandoPianificatoAdmin(admin.ModelAdmin):
         ("Parametri e destinatari", {"fields": ("parametri", "destinatari"), "description": "Variabili: {anno_mese_precedente}, {anno_precedente}, {data_oggi}, {anno}, {mese}."}),
         ("Ultima esecuzione", {"fields": ("ultimo_avvio", "ultimo_esito")}),
     )
+    actions = ("esegui_ora",)
+
+    @admin.action(description="Esegui ora i comandi pianificati selezionati")
+    def esegui_ora(self, request, queryset):
+        riusciti = 0
+        for job in queryset:
+            try:
+                call_command("esegui_comandi_pianificati", job_id=job.pk, forza=True)
+                riusciti += 1
+            except Exception as exc:
+                self.message_user(request, f"{job.nome}: {exc}", messages.ERROR)
+        if riusciti:
+            self.message_user(request, f"Esecuzione completata per {riusciti} comando/i.", messages.SUCCESS)

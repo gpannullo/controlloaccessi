@@ -14,10 +14,17 @@ from comunicazioni.scheduled_variables import valori_pianificazione, VARIABILI_D
 class Command(BaseCommand):
     help = "Esegue i comandi pianificati configurati dall'amministratore."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--id", type=int, dest="job_id")
+        parser.add_argument("--forza", action="store_true", help="Esegue anche fuori dalla finestra pianificata")
+
     def handle(self, *args, **options):
         now = timezone.localtime()
-        for job in ComandoPianificato.objects.filter(attivo=True):
-            if not self._due(job, now):
+        jobs = ComandoPianificato.objects.filter(attivo=True)
+        if options.get("job_id"):
+            jobs = ComandoPianificato.objects.filter(pk=options["job_id"])
+        for job in jobs:
+            if not options.get("forza") and not self._due(job, now):
                 continue
             try:
                 self._run(job, now)
