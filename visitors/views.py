@@ -720,6 +720,53 @@ def chiudi_accesso(request, pk):
 
 
 @portineria_required
+def pagina_scansione_uscita(request):
+    """Pagina mobile autenticata per leggere i QR dei ticket."""
+    return render(request, "visitors/pagina_scansione_uscita.html")
+
+
+@portineria_required
+@require_POST
+def registra_uscita_da_qr(request):
+    """Registra l'uscita a partire dal token letto dalla fotocamera."""
+    token = (request.POST.get("token") or "").strip()
+    if not token:
+        return JsonResponse({"success": False, "error": "Token QR mancante."}, status=400)
+
+    accesso = (
+        AccessoVisitatore.objects
+        .select_related("visitatore", "ufficio_destinazione", "badge")
+        .filter(token_pubblico=token)
+        .first()
+    )
+    if accesso is None:
+        return JsonResponse({"success": False, "error": "QR non valido o non riconosciuto."}, status=404)
+    if accesso.uscita is not None:
+        return JsonResponse({"success": False, "error": "L'uscita di questo visitatore è già stata registrata."}, status=409)
+
+    try:
+        uscita = timezone.now()
+        ReceptionService.check_out(
+            accesso=accesso,
+            uscita=uscita,
+            operatore=request.user,
+            note_chiusura="Uscita registrata tramite scansione QR; badge riconsegnato.",
+            ip_address=_get_client_ip(request),
+            riserva_badge_rientro=False,
+        )
+    except BusinessException as exc:
+        return JsonResponse({"success": False, "error": str(exc)}, status=400)
+
+    return JsonResponse({
+        "success": True,
+        "message": "Uscita registrata correttamente e badge riconsegnato.",
+        "visitatore": str(accesso.visitatore),
+        "coda": accesso.nome_coda,
+        "ora": timezone.localtime(uscita).strftime("%H:%M"),
+    })
+
+
+@portineria_required
 def scansione_uscita_qr(request, token):
     """Chiude un ticket identificato dal QR e registra la riconsegna badge."""
     accesso = get_object_or_404(

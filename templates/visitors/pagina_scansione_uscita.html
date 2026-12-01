@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Scansione uscita visitatore{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:640px">
+  <div class="text-uppercase text-danger small fw-semibold">Portineria</div>
+  <h1 class="h3">Registrazione uscite</h1>
+  <p class="text-muted">Inquadra il QR del biglietto per registrare l’uscita e la riconsegna del badge.</p>
+  {% csrf_token %}
+  <div id="esito" class="alert d-none" role="alert"></div>
+  <div class="card shadow-sm overflow-hidden">
+    <video id="lettore-qr" class="w-100 bg-dark d-none" autoplay playsinline></video>
+    <div class="card-body text-center">
+      <button id="avvia-scansione" type="button" class="btn btn-primary btn-lg">
+        <i class="bi bi-qr-code-scan me-2"></i>Scansiona QR
+      </button>
+      <button id="ferma-scansione" type="button" class="btn btn-outline-secondary d-none">Chiudi fotocamera</button>
+      <p id="stato-scansione" class="small text-muted mt-3 mb-0">La fotocamera verrà utilizzata solo durante la scansione.</p>
+    </div>
+  </div>
+</main>
+{% endblock %}
+{% block scripts_extra %}
+<script>
+(() => {
+  const video = document.getElementById('lettore-qr');
+  const start = document.getElementById('avvia-scansione');
+  const stop = document.getElementById('ferma-scansione');
+  const status = document.getElementById('stato-scansione');
+  const result = document.getElementById('esito');
+  const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+  let stream = null, detector = null, timer = null, busy = false;
+
+  function show(message, kind) {
+    result.textContent = message;
+    result.className = `alert alert-${kind}`;
+  }
+  function closeCamera() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
+    video.classList.add('d-none'); stop.classList.add('d-none'); start.classList.remove('d-none');
+  }
+  function tokenFromValue(value) {
+    try {
+      const url = new URL(value);
+      const parts = url.pathname.split('/').filter(Boolean);
+      return parts[parts.length - 1] || value;
+    } catch (_) { return value.trim(); }
+  }
+  async function submitToken(raw) {
+    if (busy) return; busy = true; closeCamera(); status.textContent = 'Registrazione uscita in corso…';
+    try {
+      const body = new URLSearchParams({token: tokenFromValue(raw)});
+      const response = await fetch('{% url "portineria:registra_uscita_da_qr" %}', {
+        method: 'POST', headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}, body
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || 'Registrazione non riuscita.');
+      show(`${data.message} ${data.visitatore} · ${data.coda} · ore ${data.ora}.`, 'success');
+      status.textContent = 'Operazione completata.';
+    } catch (error) { show(error.message, 'danger'); status.textContent = 'Puoi riprovare con un altro ticket.'; }
+    finally { busy = false; }
+  }
+  start.addEventListener('click', async () => {
+    result.className = 'alert d-none';
+    if (!('BarcodeDetector' in window)) { show('Questo browser non supporta la scansione QR automatica. Utilizza Chrome/Edge aggiornato.', 'warning'); return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
+      video.srcObject = stream; video.classList.remove('d-none'); start.classList.add('d-none'); stop.classList.remove('d-none');
+      detector = new BarcodeDetector({formats: ['qr_code']}); status.textContent = 'Inquadra il QR del biglietto…';
+      timer = setInterval(async () => { if (busy || video.readyState < 2) return; try { const codes = await detector.detect(video); if (codes.length && codes[0].rawValue) submitToken(codes[0].rawValue); } catch (_) {} }, 300);
+    } catch (error) { show('Impossibile accedere alla fotocamera: ' + error.message, 'danger'); closeCamera(); }
+  });
+  stop.addEventListener('click', () => { closeCamera(); status.textContent = 'Scansione annullata.'; });
+})();
+</script>
+{% endblock %}
