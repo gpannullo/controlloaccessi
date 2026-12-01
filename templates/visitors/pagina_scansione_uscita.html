@@ -49,11 +49,14 @@
     video.classList.add('d-none'); stop.classList.add('d-none'); start.classList.remove('d-none');
   }
   function tokenFromValue(value) {
-    try {
-      const url = new URL(value);
-      const parts = url.pathname.split('/').filter(Boolean);
-      return parts[parts.length - 1] || value;
-    } catch (_) { return value.trim(); }
+    const raw = String(value || '').trim();
+    // Il QR può contenere l'URL ticket completo oppure soltanto il token.
+    // Evitiamo URL() perché Safari può sollevare "The string did not match
+    // expected pattern" con contenuti QR non perfettamente formati.
+    const match = raw.match(/\/attesa\/([^/?#]+)\/?(?:[?#].*)?$/i);
+    if (match) return match[1];
+    const parts = raw.split('/').filter(Boolean);
+    return parts.length > 1 ? parts[parts.length - 1].split(/[?#]/)[0] : raw;
   }
   async function submitToken(raw) {
     if (busy) return; busy = true; closeCamera(); status.textContent = 'Registrazione uscita in corso…';
