@@ -96,3 +96,8 @@ class ComandoPianificatoAdmin(admin.ModelAdmin):
     list_filter = ("attivo", "comando", "frequenza")
     search_fields = ("nome", "destinatari")
     readonly_fields = ("ultimo_avvio", "ultimo_esito")
+    fieldsets = (
+        (None, {"fields": ("nome", "attivo", "comando", "frequenza", "ora", "giorno_settimana", "giorno_mese")}),
+        ("Parametri e destinatari", {"fields": ("parametri", "destinatari"), "description": "Variabili: {anno_mese_precedente}, {anno_precedente}, {data_oggi}, {anno}, {mese}."}),
+        ("Ultima esecuzione", {"fields": ("ultimo_avvio", "ultimo_esito")}),
+    )

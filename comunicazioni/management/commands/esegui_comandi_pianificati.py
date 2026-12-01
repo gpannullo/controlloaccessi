@@ -1,6 +1,5 @@
-import json
 import tempfile
-from datetime import datetime, timedelta
+import re
 from pathlib import Path
 
 from django.core import management
@@ -9,6 +8,7 @@ from django.utils import timezone
 from post_office import mail
 
 from comunicazioni.models import ComandoPianificato
+from comunicazioni.scheduled_variables import valori_pianificazione, VARIABILI_DISPONIBILI
 
 
 class Command(BaseCommand):
@@ -40,19 +40,25 @@ class Command(BaseCommand):
 
     def _run(self, job, now):
         params = dict(job.parametri or {})
-        previous = (now.replace(day=1) - timedelta(days=1)).date()
-        values = {"mese": previous.strftime("%Y-%m"), "anno": previous.strftime("%Y"), "oggi": now.strftime("%Y-%m-%d")}
+        values = valori_pianificazione(now)
+        unknown = {
+            name for value in params.values()
+            for name in re.findall(r"\{([^{}]+)\}", str(value))
+            if name not in VARIABILI_DISPONIBILI
+        }
+        if unknown:
+            raise ValueError(f"variabili non disponibili: {', '.join(sorted(unknown))}")
         params = {key: str(value).format(**values) for key, value in params.items()}
         gruppo = params.get("gruppo", "Servizio Civile")
         output = Path(tempfile.gettempdir()) / f"statino-{now:%Y%m%d%H%M%S}.pdf"
-        management.call_command("statino_mensile", mese=params.get("mese", values["mese"]), gruppo=gruppo, output=str(output))
+        management.call_command("statino_mensile", mese=params.get("anno_mese_precedente", values["anno_mese_precedente"]), gruppo=gruppo, output=str(output))
         recipients = [line.strip() for line in job.destinatari.splitlines() if line.strip()]
         if not recipients:
             raise ValueError("nessun destinatario configurato")
         mail.send(
             recipients=recipients,
             sender=None,
-            subject=f"Statino presenze {gruppo} - {params.get('mese', values['mese'])}",
+            subject=f"Statino presenze {gruppo} - {params.get('anno_mese_precedente', values['anno_mese_precedente'])}",
             message=f"In allegato lo statino mensile del gruppo {gruppo}.",
             attachments=[(output.name, output.read_bytes(), "application/pdf")],
         )
