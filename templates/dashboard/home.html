@@ -765,6 +765,7 @@
 
                                             <div class="alert alert-light border small mb-3">
                                                 <strong>Capacità coda:</strong>
+                                                <span class="d-block">Operatori disponibili: <strong>{{ ufficio.capacita_coda.operatori }}</strong></span>
                                                 {% if ufficio.capacita_coda.operatori %}
                                                     <span class="d-block">In coda: <strong>{{ ufficio.visitatori_in_coda }}</strong></span>
                                                     <span class="d-block">Capacità stimata fino a chiusura: <strong>{{ ufficio.capacita_coda.capacita_teorica }}</strong> persone</span>
