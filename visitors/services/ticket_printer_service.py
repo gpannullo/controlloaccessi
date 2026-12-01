@@ -181,7 +181,7 @@ class TicketPrinterService:
                     )
                 url_attesa = f"{base_url}/attesa/{quote(token)}/"
                 comandi += (
-                    '<symbol type="qrcode_model_2" level="level_h" width="5" height="5" '
+                    '<symbol type="qrcode_model_2" level="level_h" width="8" height="8" '
                     f'align="center">{cls._xml_text(url_attesa)}</symbol>'
                     '<feed line="1"/>'
                     '<text align="center">Scansiona il codice per monitorare</text>'
