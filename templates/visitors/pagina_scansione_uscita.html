@@ -8,6 +8,7 @@
   {% csrf_token %}
   <div id="esito" class="alert d-none" role="alert"></div>
   <div class="card shadow-sm overflow-hidden">
+    <div id="lettore-qr-fallback" class="d-none"></div>
     <video id="lettore-qr" class="w-100 bg-dark d-none" autoplay playsinline></video>
     <div class="card-body text-center">
       <button id="avvia-scansione" type="button" class="btn btn-primary btn-lg">
@@ -20,6 +21,7 @@
 </main>
 {% endblock %}
 {% block scripts_extra %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 (() => {
   const video = document.getElementById('lettore-qr');
@@ -28,7 +30,8 @@
   const status = document.getElementById('stato-scansione');
   const result = document.getElementById('esito');
   const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
-  let stream = null, detector = null, timer = null, busy = false;
+  const fallback = document.getElementById('lettore-qr-fallback');
+  let stream = null, detector = null, timer = null, fallbackScanner = null, busy = false;
 
   function show(message, kind) {
     result.textContent = message;
@@ -37,6 +40,12 @@
   function closeCamera() {
     if (timer) { clearInterval(timer); timer = null; }
     if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
+    if (fallbackScanner) {
+      fallbackScanner.stop().catch(() => {}).finally(() => {
+        fallbackScanner.clear().catch(() => {}); fallbackScanner = null;
+      });
+    }
+    fallback.classList.add('d-none');
     video.classList.add('d-none'); stop.classList.add('d-none'); start.classList.remove('d-none');
   }
   function tokenFromValue(value) {
@@ -62,8 +71,17 @@
   }
   start.addEventListener('click', async () => {
     result.className = 'alert d-none';
-    if (!('BarcodeDetector' in window)) { show('Questo browser non supporta la scansione QR automatica. Utilizza Chrome/Edge aggiornato.', 'warning'); return; }
+    if (!('BarcodeDetector' in window) && !window.Html5Qrcode) {
+      show('La libreria di scansione QR non è disponibile. Verifica la connessione internet e riprova.', 'warning'); return;
+    }
     try {
+      if (!('BarcodeDetector' in window)) {
+        fallback.classList.remove('d-none'); start.classList.add('d-none'); stop.classList.remove('d-none');
+        status.textContent = 'Inquadra il QR del biglietto…';
+        fallbackScanner = new Html5Qrcode('lettore-qr-fallback');
+        await fallbackScanner.start({facingMode: 'environment'}, {fps: 10, qrbox: {width: 250, height: 250}}, submitToken, () => {});
+        return;
+      }
       stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
       video.srcObject = stream; video.classList.remove('d-none'); start.classList.add('d-none'); stop.classList.remove('d-none');
       detector = new BarcodeDetector({formats: ['qr_code']}); status.textContent = 'Inquadra il QR del biglietto…';
