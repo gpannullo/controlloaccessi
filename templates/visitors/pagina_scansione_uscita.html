@@ -82,7 +82,10 @@
         fallback.classList.remove('d-none'); start.classList.add('d-none'); stop.classList.remove('d-none');
         status.textContent = 'Inquadra il QR del biglietto…';
         fallbackScanner = new Html5Qrcode('lettore-qr-fallback');
-        await fallbackScanner.start({facingMode: 'environment'}, {fps: 10, qrbox: {width: 250, height: 250}}, submitToken, () => {});
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || !cameras.length) throw new Error('Nessuna fotocamera disponibile.');
+        const posteriore = cameras.find(c => /back|rear|environment|posteriore|retro/i.test(c.label)) || cameras[cameras.length - 1];
+        await fallbackScanner.start(posteriore.id, {fps: 15, qrbox: {width: 260, height: 260}}, submitToken, () => {});
         return;
       }
       stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
