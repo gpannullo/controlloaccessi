@@ -144,7 +144,7 @@ class TicketPrinterService:
 
             numero_coda_stampa = accesso.numero_coda_formattato
             if accesso.prioritario:
-                numero_coda_stampa = f"+{numero_coda_stampa}"
+                numero_coda_stampa = f"{numero_coda_stampa}+"
 
             comandi = (
                 '<text align="center" em="true" width="2" height="2">COMUNE DI AVERSA</text><feed line="1"/>'
