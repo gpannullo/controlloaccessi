@@ -60,17 +60,27 @@
   }
   async function submitToken(raw) {
     if (busy) return; busy = true; closeCamera(); status.textContent = 'Registrazione uscita in corso…';
+    const letto = String(raw || '').trim();
+    const token = tokenFromValue(letto);
+    const endpoint = '{% url "portineria:registra_uscita_da_qr" %}';
     try {
-      const body = new URLSearchParams({token: tokenFromValue(raw)});
-      const response = await fetch('{% url "portineria:registra_uscita_da_qr" %}', {
+      const body = new URLSearchParams({token});
+      const response = await fetch(endpoint, {
         method: 'POST', headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}, body
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || 'Registrazione non riuscita.');
       show(`${data.message} ${data.visitatore} · ${data.coda} · ore ${data.ora}.`, 'success');
       status.textContent = 'Operazione completata.';
-    } catch (error) { show(error.message, 'danger'); status.textContent = 'Puoi riprovare con un altro ticket.'; }
+    } catch (error) {
+      result.innerHTML = `${escapeHtml(error.message)}<hr><details><summary>Diagnostica scansione</summary><div class="small mt-2"><div><strong>Contenuto letto:</strong> <code>${escapeHtml(letto) || '(vuoto)'}</code></div><div><strong>Token estratto:</strong> <code>${escapeHtml(token) || '(vuoto)'}</code></div><div><strong>Pattern URL atteso:</strong> <code>/attesa/&lt;token&gt;/</code></div><div><strong>Endpoint chiamato:</strong> <code>${escapeHtml(endpoint)}</code></div></div></details>`;
+      result.className = 'alert alert-danger';
+      status.textContent = 'Puoi riprovare con un altro ticket.';
+    }
     finally { busy = false; }
+  }
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
   }
   start.addEventListener('click', async () => {
     result.className = 'alert d-none';
