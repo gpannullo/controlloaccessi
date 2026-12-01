@@ -17,7 +17,7 @@
     <div class="card-body">
       <dl class="row mb-0">
         <dt class="col-5">Visitatore</dt><dd class="col-7">{{ accesso.visitatore }}</dd>
-        <dt class="col-5">Numero coda</dt><dd class="col-7"><strong>{{ accesso.numero_coda_formattato }}</strong></dd>
+        <dt class="col-5">Numero coda</dt><dd class="col-7"><strong>{{ accesso.nome_coda }}</strong></dd>
         <dt class="col-5">Ufficio</dt><dd class="col-7">{{ accesso.ufficio_destinazione.nome }}</dd>
         <dt class="col-5">Ingresso</dt><dd class="col-7">{{ accesso.ingresso|date:"d/m/Y H:i" }}</dd>
         <dt class="col-5">Badge</dt><dd class="col-7">{% if accesso.badge %}<span class="badge text-bg-primary">{{ accesso.badge.codice }}</span>{% else %}Nessun badge{% endif %}</dd>

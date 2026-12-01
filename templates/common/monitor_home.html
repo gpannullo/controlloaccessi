@@ -576,7 +576,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById(
             "overlay-number"
         ).textContent =
-            (accesso.numero || "") + (accesso.prioritario ? "+" : "");
+            accesso.numero || "";
 
         document.getElementById(
             "overlay-location"
@@ -646,7 +646,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 String(item.id);
 
             badge.textContent =
-                (item.numero || "") + (item.prioritario ? "+" : "");
+                item.numero || "";
 
             container.appendChild(badge);
         });
@@ -681,9 +681,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 "badge bg-light text-dark border next-number";
 
             badge.appendChild(
-                document.createTextNode(
-                    (item.numero || "") + (item.prioritario ? "+" : "")
-                )
+                document.createTextNode(item.numero || "")
             );
 
             container.appendChild(badge);

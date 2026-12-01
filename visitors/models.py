@@ -304,6 +304,12 @@ class AccessoVisitatore(models.Model):
         )
         return f"{prefisso}{self.numero_coda:03d}"
 
+    @property
+    def nome_coda(self):
+        """Nome pubblico completo della coda, inclusa l'eventuale priorità."""
+        nome = self.numero_coda_formattato
+        return f"{nome}+" if nome and self.prioritario else nome
+
     def genera_token_pubblico(self):
         """Genera il token casuale da inserire nel QR, mai l'id interno."""
         if self.token_pubblico:
@@ -333,7 +339,7 @@ class AccessoVisitatore(models.Model):
         )
 
     def __str__(self):
-        numero = self.numero_coda_formattato or "-"
+        numero = self.nome_coda or "-"
 
         return (
             f"{numero} - "

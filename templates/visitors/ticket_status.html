@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="refresh" content="30">
-    <title>Stato ticket {{ accesso.numero_coda_formattato }}</title>
+    <title>Stato ticket {{ accesso.nome_coda }}</title>
     <style>
         body { margin: 0; font-family: Arial, sans-serif; color: #17324d; background: #f3f7fa; }
         main { max-width: 620px; margin: 4rem auto; padding: 2.5rem; text-align: center; background: #fff; border-radius: 1rem; box-shadow: 0 6px 24px #17324d22; }
@@ -20,7 +20,7 @@
 <body>
 <main>
     <p class="muted">Comune di Aversa · Stato della coda</p>
-    <div class="ticket">{{ accesso.numero_coda_formattato }}</div>
+    <div class="ticket">{{ accesso.nome_coda }}</div>
     <p class="state">{{ stato }}</p>
     <p>{{ istruzione }}</p>
     <section class="details">

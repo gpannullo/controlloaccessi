@@ -444,11 +444,11 @@ class OfficeQueueService:
             operatore=operatore,
             descrizione=(
                 f"Chiamato il numero "
-                f"{accesso.numero_coda_formattato} "
+                f"{accesso.nome_coda} "
                 f"per l'ufficio {ufficio.nome}."
             ),
             dati={
-                "numero_coda": accesso.numero_coda_formattato,
+                "numero_coda": accesso.nome_coda,
                 "badge": (
                     accesso.badge.codice
                     if accesso.badge

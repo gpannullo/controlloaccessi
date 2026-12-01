@@ -183,7 +183,8 @@ def _stato_monitor():
         numeri_al_piano = [
             {
                 "id": accesso.pk,
-                "numero": accesso.numero_coda_formattato,
+                "numero": accesso.nome_coda,
+                "prioritario": accesso.prioritario,
             }
             for accesso in coda_fuori
         ]
@@ -250,7 +251,7 @@ def _stato_monitor():
         prossimi_numeri = [
             {
                 "id": accesso.pk,
-                "numero": accesso.numero_coda_formattato,
+                "numero": accesso.nome_coda,
                 "prioritario": accesso.prioritario,
             }
             for accesso in prossimi_accessi

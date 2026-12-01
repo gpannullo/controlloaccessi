@@ -617,7 +617,7 @@ def stato_ufficio_live(request, ufficio_id):
                     "id": visita_corrente.pk,
                     "numero": (
                         visita_corrente
-                        .numero_coda_formattato
+                        .nome_coda
                     ),
                 }
                 if visita_corrente
