@@ -1,5 +1,6 @@
 import tempfile
 import re
+from io import BytesIO
 from pathlib import Path
 
 from django.core import management
@@ -66,7 +67,12 @@ class Command(BaseCommand):
         kwargs = {
             "recipients": recipients,
             "sender": settings.DEFAULT_FROM_EMAIL,
-            "attachments": [(output.name, output.read_bytes(), "application/pdf")],
+            "attachments": {
+                output.name: {
+                    "file": BytesIO(output.read_bytes()),
+                    "mimetype": "application/pdf",
+                }
+            },
         }
         if job.template_id:
             kwargs.update(template=job.template.name, context={"gruppo": gruppo, **values, **params})
