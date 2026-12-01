@@ -535,9 +535,9 @@
 
                                                             <td>
                                                                 {% if accesso.tipo_accesso == 'VIS' %}
-                                                                    <span class="badge bg-success" title="Visita">{% if accesso.appuntamento_id or accesso.rientro_prioritario %}+{% endif %}{{ accesso.numero_coda_formattato }}</span>
+                                                                    <span class="badge bg-success" title="Visita">{{ accesso.nome_coda }}</span>
                                                                 {% else %}
-                                                                    <span class="badge bg-primary" title="Ricevimento">{% if accesso.appuntamento_id or accesso.rientro_prioritario %}+{% endif %}{{ accesso.numero_coda_formattato }}</span>
+                                                                    <span class="badge bg-primary" title="Ricevimento">{{ accesso.nome_coda }}</span>
                                                                 {% endif %}
                                                             </td>
 
