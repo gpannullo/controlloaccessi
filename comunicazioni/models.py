@@ -84,6 +84,7 @@ class ComandoPianificato(models.Model):
     giorno_settimana = models.PositiveSmallIntegerField(default=1, help_text="1=lunedì, 7=domenica")
     giorno_mese = models.PositiveSmallIntegerField(default=1, help_text="Giorno del mese (1-31)")
     parametri = models.JSONField(default=dict, blank=True, help_text='Esempio: {"gruppo": "Servizio Civile"}')
+    template = models.ForeignKey("post_office.EmailTemplate", null=True, blank=True, on_delete=models.PROTECT, related_name="comandi_pianificati")
     destinatari = models.TextField(help_text="Un indirizzo e-mail per riga")
     ultimo_avvio = models.DateTimeField(null=True, blank=True, editable=False)
     ultimo_esito = models.TextField(blank=True, editable=False)

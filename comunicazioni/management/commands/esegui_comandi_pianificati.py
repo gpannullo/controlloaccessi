@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 from django.core import management
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from post_office import mail
@@ -62,13 +63,19 @@ class Command(BaseCommand):
         recipients = [line.strip() for line in job.destinatari.splitlines() if line.strip()]
         if not recipients:
             raise ValueError("nessun destinatario configurato")
-        mail.send(
-            recipients=recipients,
-            sender=None,
-            subject=f"Statino presenze {gruppo} - {params.get('anno_mese_precedente', values['anno_mese_precedente'])}",
-            message=f"In allegato lo statino mensile del gruppo {gruppo}.",
-            attachments=[(output.name, output.read_bytes(), "application/pdf")],
-        )
+        kwargs = {
+            "recipients": recipients,
+            "sender": settings.DEFAULT_FROM_EMAIL,
+            "attachments": [(output.name, output.read_bytes(), "application/pdf")],
+        }
+        if job.template_id:
+            kwargs.update(template=job.template.name, context={"gruppo": gruppo, **values, **params})
+        else:
+            kwargs.update(
+                subject=f"Statino presenze {gruppo} - {params.get('anno_mese_precedente', values['anno_mese_precedente'])}",
+                message=f"In allegato lo statino mensile del gruppo {gruppo}.",
+            )
+        mail.send(**kwargs)
         output.unlink(missing_ok=True)
         job.ultimo_avvio = now
         job.ultimo_esito = f"OK: inviato a {len(recipients)} destinatari"
