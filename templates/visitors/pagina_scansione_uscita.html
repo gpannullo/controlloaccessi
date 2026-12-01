@@ -14,7 +14,6 @@
       <button id="avvia-scansione" type="button" class="btn btn-primary btn-lg">
         <i class="bi bi-qr-code-scan me-2"></i>Scansiona QR
       </button>
-      <input id="foto-qr" type="file" accept="image/*" capture="environment" class="d-none">
       <button id="ferma-scansione" type="button" class="btn btn-outline-secondary d-none">Chiudi fotocamera</button>
       <p id="stato-scansione" class="small text-muted mt-3 mb-0">La fotocamera verrà utilizzata solo durante la scansione.</p>
     </div>
@@ -32,7 +31,6 @@
   const result = document.getElementById('esito');
   const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
   const fallback = document.getElementById('lettore-qr-fallback');
-  const foto = document.getElementById('foto-qr');
   let stream = null, detector = null, timer = null, fallbackScanner = null, busy = false;
 
   function show(message, kind) {
@@ -81,10 +79,13 @@
     }
     try {
       if (!('BarcodeDetector' in window)) {
-        // Safari/iOS: apertura nativa della fotocamera tramite input capture.
-        // Evita il video continuo di html5-qrcode, spesso lento o incompatibile.
-        status.textContent = 'Scatta una foto inquadrando il QR…';
-        foto.click();
+        fallback.classList.remove('d-none'); start.classList.add('d-none'); stop.classList.remove('d-none');
+        status.textContent = 'Inquadra il QR del biglietto…';
+        fallbackScanner = new Html5Qrcode('lettore-qr-fallback');
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || !cameras.length) throw new Error('Nessuna fotocamera disponibile.');
+        const posteriore = cameras.find(c => /back|rear|environment|posteriore|retro/i.test(c.label)) || cameras[cameras.length - 1];
+        await fallbackScanner.start(posteriore.id, {fps: 15, qrbox: {width: 260, height: 260}}, submitToken, () => {});
         return;
       }
       stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
@@ -92,19 +93,6 @@
       detector = new BarcodeDetector({formats: ['qr_code']}); status.textContent = 'Inquadra il QR del biglietto…';
       timer = setInterval(async () => { if (busy || video.readyState < 2) return; try { const codes = await detector.detect(video); if (codes.length && codes[0].rawValue) submitToken(codes[0].rawValue); } catch (_) {} }, 300);
     } catch (error) { show('Impossibile accedere alla fotocamera: ' + error.message, 'danger'); closeCamera(); }
-  });
-  foto.addEventListener('change', async () => {
-    const file = foto.files && foto.files[0];
-    if (!file) return;
-    try {
-      status.textContent = 'Lettura del QR in corso…';
-      fallbackScanner = new Html5Qrcode('lettore-qr-fallback');
-      const decoded = await fallbackScanner.scanFile(file, true);
-      await submitToken(decoded);
-    } catch (error) {
-      show('QR non leggibile. Riprova con il codice interamente visibile e ben illuminato.', 'danger');
-      status.textContent = 'Scansione non riuscita.';
-    } finally { foto.value = ''; fallbackScanner = null; }
   });
   stop.addEventListener('click', () => { closeCamera(); status.textContent = 'Scansione annullata.'; });
 })();
