@@ -68,3 +68,29 @@ class DestinatarioComunicazioneEmail(models.Model):
         verbose_name = "Destinatario comunicazione"
         verbose_name_plural = "Destinatari comunicazione"
         constraints = [models.UniqueConstraint(fields=["comunicazione", "indirizzo_email"], name="destinatario_comunicazione_email_unico")]
+
+
+class ComandoPianificato(models.Model):
+    class Frequenza(models.TextChoices):
+        GIORNALIERA = "DAY", "Ogni giorno"
+        SETTIMANALE = "WEEK", "Ogni settimana"
+        MENSILE = "MONTH", "Ogni mese"
+
+    nome = models.CharField(max_length=150, unique=True)
+    attivo = models.BooleanField(default=True)
+    comando = models.CharField(max_length=100, choices=(("statino_mensile", "statino_mensile"),))
+    frequenza = models.CharField(max_length=5, choices=Frequenza.choices, default=Frequenza.MENSILE)
+    ora = models.TimeField(default="01:00")
+    giorno_settimana = models.PositiveSmallIntegerField(default=1, help_text="1=lunedì, 7=domenica")
+    giorno_mese = models.PositiveSmallIntegerField(default=1, help_text="Giorno del mese (1-31)")
+    parametri = models.JSONField(default=dict, blank=True, help_text='Esempio: {"gruppo": "Servizio Civile"}')
+    destinatari = models.TextField(help_text="Un indirizzo e-mail per riga")
+    ultimo_avvio = models.DateTimeField(null=True, blank=True, editable=False)
+    ultimo_esito = models.TextField(blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "Comando pianificato"
+        verbose_name_plural = "Comandi pianificati"
+
+    def __str__(self):
+        return self.nome

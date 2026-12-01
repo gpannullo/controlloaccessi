@@ -1,0 +1,63 @@
+import json
+import tempfile
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from django.core import management
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+from post_office import mail
+
+from comunicazioni.models import ComandoPianificato
+
+
+class Command(BaseCommand):
+    help = "Esegue i comandi pianificati configurati dall'amministratore."
+
+    def handle(self, *args, **options):
+        now = timezone.localtime()
+        for job in ComandoPianificato.objects.filter(attivo=True):
+            if not self._due(job, now):
+                continue
+            try:
+                self._run(job, now)
+            except Exception as exc:
+                job.ultimo_avvio = now
+                job.ultimo_esito = f"ERRORE: {exc}"
+                job.save(update_fields=["ultimo_avvio", "ultimo_esito"])
+                self.stderr.write(f"{job.nome}: {exc}")
+
+    def _due(self, job, now):
+        if now.time().hour != job.ora.hour or now.time().minute != job.ora.minute:
+            return False
+        if job.ultimo_avvio and job.ultimo_avvio.date() == now.date():
+            return False
+        if job.frequenza == ComandoPianificato.Frequenza.SETTIMANALE:
+            return now.isoweekday() == job.giorno_settimana
+        if job.frequenza == ComandoPianificato.Frequenza.MENSILE:
+            return now.day == min(job.giorno_mese, 28)
+        return True
+
+    def _run(self, job, now):
+        params = dict(job.parametri or {})
+        previous = (now.replace(day=1) - timedelta(days=1)).date()
+        values = {"mese": previous.strftime("%Y-%m"), "anno": previous.strftime("%Y"), "oggi": now.strftime("%Y-%m-%d")}
+        params = {key: str(value).format(**values) for key, value in params.items()}
+        gruppo = params.get("gruppo", "Servizio Civile")
+        output = Path(tempfile.gettempdir()) / f"statino-{now:%Y%m%d%H%M%S}.pdf"
+        management.call_command("statino_mensile", mese=params.get("mese", values["mese"]), gruppo=gruppo, output=str(output))
+        recipients = [line.strip() for line in job.destinatari.splitlines() if line.strip()]
+        if not recipients:
+            raise ValueError("nessun destinatario configurato")
+        mail.send(
+            recipients=recipients,
+            sender=None,
+            subject=f"Statino presenze {gruppo} - {params.get('mese', values['mese'])}",
+            message=f"In allegato lo statino mensile del gruppo {gruppo}.",
+            attachments=[(output.name, output.read_bytes(), "application/pdf")],
+        )
+        output.unlink(missing_ok=True)
+        job.ultimo_avvio = now
+        job.ultimo_esito = f"OK: inviato a {len(recipients)} destinatari"
+        job.save(update_fields=["ultimo_avvio", "ultimo_esito"])
+        self.stdout.write(self.style.SUCCESS(f"{job.nome}: statino inviato"))

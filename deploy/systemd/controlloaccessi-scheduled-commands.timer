@@ -1,0 +1,9 @@
+[Unit]
+Description=Verifica comandi pianificati ControlloAccessi ogni minuto
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

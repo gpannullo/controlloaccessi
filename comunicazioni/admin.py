@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import path, reverse
 from django.utils.html import format_html
 
-from .models import ComunicazioneEmail, DestinatarioComunicazioneEmail
+from .models import ComunicazioneEmail, DestinatarioComunicazioneEmail, ComandoPianificato
 from .services import ComunicazioneEmailError, accoda_comunicazione
 
 
@@ -88,3 +88,11 @@ class DestinatarioComunicazioneEmailAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(ComandoPianificato)
+class ComandoPianificatoAdmin(admin.ModelAdmin):
+    list_display = ("nome", "comando", "frequenza", "ora", "attivo", "ultimo_avvio")
+    list_filter = ("attivo", "comando", "frequenza")
+    search_fields = ("nome", "destinatari")
+    readonly_fields = ("ultimo_avvio", "ultimo_esito")
