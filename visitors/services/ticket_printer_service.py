@@ -142,13 +142,17 @@ class TicketPrinterService:
                 spazi = max(1, 42 - len(etichetta) - len(valore))
                 return testo(f"{etichetta}{' ' * spazi}{valore}")
 
+            numero_coda_stampa = accesso.numero_coda_formattato
+            if accesso.prioritario:
+                numero_coda_stampa = f"+{numero_coda_stampa}"
+
             comandi = (
                 '<text align="center" em="true" width="2" height="2">COMUNE DI AVERSA</text><feed line="1"/>'
                 '<text align="center" em="false" width="1" height="1"/>'
                 '<text align="center" em="true">CONTROLLO ACCESSI</text><feed line="1"/>'
                 '<hline x1="0" x2="576" style="thin"/><feed line="1"/>'
                 '<text align="center" em="false" width="1" height="1"/>'
-                f'<text align="center" em="true" width="3" height="3">{cls._xml_text(accesso.numero_coda_formattato)}</text>'
+                f'<text align="center" em="true" width="3" height="3">{cls._xml_text(numero_coda_stampa)}</text>'
                 '<feed line="2"/>'
                 '<text align="center" em="false" width="1" height="1"/>'
                 '<text align="center">Numero di attesa</text><feed line="2"/>'
