@@ -60,7 +60,7 @@ def _uffici_utente(user):
     if user.is_superuser:
         return (
             Ufficio.objects
-            .filter(attivo=True)
+            .filter(attivo=True, riceve_pubblico=True)
             .order_by("nome")
         )
 
@@ -68,6 +68,7 @@ def _uffici_utente(user):
         Ufficio.objects
         .filter(
             attivo=True,
+            riceve_pubblico=True,
         ).filter(
             Q(
                 assegnazioni_personale__utente=user,
