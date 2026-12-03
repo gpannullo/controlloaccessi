@@ -7,8 +7,8 @@
     <a class="btn btn-outline-primary" href="{% url 'dashboard:dirigenza_home' %}">Torna alla dirigenza</a>
   </div>
   <form method="get" class="row g-3 align-items-end mb-4">
-    <div class="col-sm-3"><label class="form-label">Dal</label><input class="form-control" type="date" name="da" value="{{ da }}"></div>
-    <div class="col-sm-3"><label class="form-label">Al</label><input class="form-control" type="date" name="a" value="{{ a }}"></div>
+    <div class="col-sm-3"><label class="form-label" for="filtro-da">Dal</label><input id="filtro-da" class="form-control js-datepicker" type="text" name="da" value="{{ da }}" autocomplete="off"></div>
+    <div class="col-sm-3"><label class="form-label" for="filtro-a">Al</label><input id="filtro-a" class="form-control js-datepicker" type="text" name="a" value="{{ a }}" autocomplete="off"></div>
     <div class="col-sm-2"><button class="btn btn-primary" type="submit">Aggiorna</button></div>
   </form>
   <div class="alert alert-light border">Accessi registrati nel periodo: <strong>{{ totale }}</strong>. La conformità viene calcolata sui soli accessi chiusi: ingresso → eventuale passaggio fuori ufficio → ingresso in ufficio → conclusione visita (per VIS) → uscita.</div>
@@ -21,6 +21,9 @@
 {% block scripts_extra %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.js-datepicker').forEach(function (input) {
+        input.addEventListener('focus', function () { input.type = 'date'; });
+    });
     const table = document.querySelector('#tabella-iter-uffici');
     if (!table || typeof DataTable === 'undefined') return;
     new DataTable(table, {

@@ -511,7 +511,9 @@ def statistiche_iter_uffici(request):
     raggruppati = defaultdict(list)
     for accesso in accessi:
         raggruppati[accesso.ufficio_destinazione_id].append(accesso)
-    uffici = Ufficio.objects.filter(attivo=True, riceve_pubblico=True).order_by("nome")
+    uffici = (Ufficio.objects
+        .filter(attivo=True, riceve_pubblico=True, pk__in=list(raggruppati))
+        .order_by("nome"))
     righe = []
     for ufficio in uffici:
         elenco = raggruppati.get(ufficio.pk, [])
