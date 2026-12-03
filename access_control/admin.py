@@ -88,6 +88,13 @@ class IndisponibilitaUfficioInline(admin.TabularInline):
     )
 
 
+class AssegnazioneUfficioInline(admin.TabularInline):
+    model = AssegnazioneUfficio
+    extra = 0
+    autocomplete_fields = ("utente",)
+    fields = ("utente", "tipo_attivita", "attiva")
+
+
 class GruppoOperativoInline(admin.StackedInline):
     """Estensione organizzativa visualizzata nella scheda del Gruppo Django."""
 
@@ -227,6 +234,7 @@ class UfficioAdmin(admin.ModelAdmin):
     inlines = [
         CalendarioAperturaInline,
         IndisponibilitaUfficioInline,
+        AssegnazioneUfficioInline,
     ]
 
     actions = (

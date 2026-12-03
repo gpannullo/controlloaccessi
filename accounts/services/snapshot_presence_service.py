@@ -35,7 +35,9 @@ class SnapshotPresenzaService:
         dipendenti_totali = utenti.count()
 
         sportellisti = utenti.filter(
-            tipo_attivita=User.TipoAttivita.SPORTELLISTA,
+            assegnazioni_ufficio__ufficio=ufficio,
+            assegnazioni_ufficio__attiva=True,
+            assegnazioni_ufficio__tipo_attivita="SPO",
         )
         sportellisti_totali = sportellisti.count()
 

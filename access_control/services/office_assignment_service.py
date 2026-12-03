@@ -71,7 +71,7 @@ class OfficeAssignmentService:
         assegnazione, creata = AssegnazioneUfficio.objects.get_or_create(
             utente=utente,
             ufficio=ufficio,
-            defaults={"attiva": True},
+            defaults={"attiva": True, "tipo_attivita": utente.tipo_attivita},
         )
         if not creata and assegnazione.attiva:
             return assegnazione, False

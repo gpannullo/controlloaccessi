@@ -320,6 +320,13 @@ class AssegnazioneUfficio(models.Model):
         related_name="assegnazioni_personale",
     )
     attiva = models.BooleanField(default=True)
+    tipo_attivita = models.CharField(
+        max_length=3,
+        choices=(("SPO", "Sportellista"), ("AMM", "Amministrativo"), ("TEC", "Tecnico")),
+        default="AMM",
+        verbose_name="Ruolo nell'ufficio",
+        help_text="Precompilato dal ruolo dell'utente, ma modificabile per questo ufficio.",
+    )
     creata_il = models.DateTimeField(auto_now_add=True)
     aggiornata_il = models.DateTimeField(auto_now=True)
 

@@ -45,7 +45,7 @@ class CapacityService:
         return User.objects.filter(
             assegnazioni_ufficio__ufficio=ufficio,
             is_active=True,
-            tipo_attivita__in=[User.TipoAttivita.SPORTELLISTA, User.TipoAttivita.TECNICO],
+            assegnazioni_ufficio__tipo_attivita__in=["SPO", "TEC"],
             stato_presenza=User.StatoPresenza.PRESENTE,
         ).distinct()
 
