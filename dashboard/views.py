@@ -11,7 +11,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from io import BytesIO
 
-from access_control.models import CalendarioApertura, Ufficio
+from access_control.models import AssegnazioneUfficio, CalendarioApertura, Ufficio
 from access_control.services.office_service import OfficeService
 from visitors.services.capacity_service import CapacityService
 from visitors.models import (
@@ -216,6 +216,15 @@ def dashboard_home(request):
         ufficio.dipendenti_assegnati = (
             _dipendenti_assegnati_ufficio(ufficio)
         )
+        ruoli = dict(AssegnazioneUfficio.objects.filter(
+            ufficio=ufficio,
+            attiva=True,
+            utente_id__in=[d.pk for d in ufficio.dipendenti_assegnati],
+        ).values_list("utente_id", "tipo_attivita"))
+        for dipendente in ufficio.dipendenti_assegnati:
+            dipendente.tipo_attivita_ufficio = ruoli.get(
+                dipendente.pk, dipendente.tipo_attivita,
+            )
 
         ufficio.dipendenti_presenti = [
             dipendente
