@@ -388,7 +388,7 @@ def statistiche_uffici(request):
 
     uffici = (
         Ufficio.objects
-        .filter(attivo=True)
+        .filter(attivo=True, riceve_pubblico=True)
         .order_by("nome")
     )
 
