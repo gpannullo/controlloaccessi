@@ -6,9 +6,10 @@
     <div><h1 class="h3 mb-1">Rispetto dell'iter di ricevimento</h1><p class="text-muted mb-0">Solo uffici attivi che ricevono pubblico.</p></div>
     <a class="btn btn-outline-primary" href="{% url 'dashboard:dirigenza_home' %}">Torna alla dirigenza</a>
   </div>
-  <form method="get" class="row g-3 align-items-end mb-4">
-    <div class="col-sm-3"><label class="form-label" for="filtro-da">Dal</label><input id="filtro-da" class="form-control js-datepicker" type="text" name="da" value="{{ da }}" autocomplete="off"></div>
-    <div class="col-sm-3"><label class="form-label" for="filtro-a">Al</label><input id="filtro-a" class="form-control js-datepicker" type="text" name="a" value="{{ a }}" autocomplete="off"></div>
+  <form method="get" class="row g-3 align-items-end mb-4" id="filtro-periodo">
+    <div class="col-sm-5 col-lg-4"><label class="form-label" for="intervallo">Intervallo</label><select id="intervallo" class="form-select"><option value="oggi">Oggi</option><option value="ieri">Ieri</option><option value="settimana">Settimana scorsa</option><option value="mese">Mese scorso</option><option value="personalizzato">Personalizzato</option></select></div>
+    <div class="col-sm-5 col-lg-4 d-none" id="intervallo-personalizzato"><div class="input-group"><input class="form-control" type="date" id="personalizzato-da"><span class="input-group-text">–</span><input class="form-control" type="date" id="personalizzato-a"></div></div>
+    <input type="hidden" name="da" id="filtro-da" value="{{ da }}"><input type="hidden" name="a" id="filtro-a" value="{{ a }}">
     <div class="col-sm-2"><button class="btn btn-primary" type="submit">Aggiorna</button></div>
   </form>
   <div class="alert alert-light border">Accessi registrati nel periodo: <strong>{{ totale }}</strong>. La conformità viene calcolata sui soli accessi chiusi: ingresso → eventuale passaggio fuori ufficio → ingresso in ufficio → conclusione visita (per VIS) → uscita.</div>
@@ -19,11 +20,27 @@
 </div>
 {% endblock %}
 {% block scripts_extra %}
+<style>#intervallo-personalizzato .input-group{max-width:100%;}</style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.js-datepicker').forEach(function (input) {
-        input.addEventListener('focus', function () { input.type = 'date'; });
-    });
+    const oggi = new Date();
+    const iso = d => { const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 10); };
+    const da = document.querySelector('#filtro-da'), a = document.querySelector('#filtro-a');
+    const preset = document.querySelector('#intervallo'), custom = document.querySelector('#intervallo-personalizzato');
+    const personalizzatoDa = document.querySelector('#personalizzato-da'), personalizzatoA = document.querySelector('#personalizzato-a');
+    function impostaPreset(tipo) {
+        let inizio = new Date(oggi), fine = new Date(oggi);
+        if (tipo === 'ieri') { inizio.setDate(inizio.getDate()-1); fine = new Date(inizio); }
+        if (tipo === 'settimana') { const giorno = oggi.getDay() || 7; fine.setDate(oggi.getDate()-giorno); inizio = new Date(fine); inizio.setDate(fine.getDate()-6); }
+        if (tipo === 'mese') { fine = new Date(oggi.getFullYear(), oggi.getMonth(), 0); inizio = new Date(fine.getFullYear(), fine.getMonth(), 1); }
+        if (tipo !== 'personalizzato') { da.value=iso(inizio); a.value=iso(fine); }
+        custom.classList.toggle('d-none', tipo !== 'personalizzato');
+    }
+    preset.addEventListener('change', () => { if (preset.value === 'personalizzato') { personalizzatoDa.value=da.value; personalizzatoA.value=a.value; } else impostaPreset(preset.value); });
+    personalizzatoDa.addEventListener('change', () => da.value=personalizzatoDa.value);
+    personalizzatoA.addEventListener('change', () => a.value=personalizzatoA.value);
+    personalizzatoDa.value = da.value; personalizzatoA.value = a.value;
+    preset.value = 'personalizzato'; impostaPreset('personalizzato');
     const table = document.querySelector('#tabella-iter-uffici');
     if (!table || typeof DataTable === 'undefined') return;
     new DataTable(table, {
