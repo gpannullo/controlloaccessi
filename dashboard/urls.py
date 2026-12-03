@@ -13,7 +13,7 @@ from dashboard.dirigenza_views import (
 from dashboard.live_views import (
     stato_dashboard_portineria,
 )
-from dashboard.statistiche_views import statistiche_uffici
+from dashboard.statistiche_views import statistiche_uffici, statistiche_iter_uffici
 from dashboard.views import dashboard_home, elenco_uffici_stampabile
 from dashboard.directory_admin_views import (
     directory_action,
@@ -42,6 +42,7 @@ urlpatterns = [
     path("dirigenza/", area_dirigenza, name="dirigenza_home"),
 
     path("dirigenza/statistiche/", statistiche_uffici, name="statistiche_uffici"),
+    path("dirigenza/statistiche-iter/", statistiche_iter_uffici, name="statistiche_iter_uffici"),
 
     path("dirigenza/visitatori/", ricerca_visitatori, name="ricerca_visitatori"),
     path("dirigenza/visitatori/report/", report_visitatori, name="report_visitatori"),

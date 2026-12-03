@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 from django.db.models import Avg
 from django.shortcuts import render
@@ -471,3 +471,66 @@ def statistiche_uffici(request):
             "adesso": adesso,
         },
     )
+
+
+def _workflow_conforme(accesso):
+    """Verifica cronologia e completamento dell'iter di un accesso chiuso."""
+    if not accesso.uscita or not accesso.ingresso_ufficio_il:
+        return False
+    eventi = [accesso.ingresso, accesso.spostato_fuori_ufficio_il,
+              accesso.ingresso_ufficio_il]
+    if accesso.tipo_accesso == AccessoVisitatore.TipoAccesso.VISITA:
+        eventi.append(accesso.visita_conclusa_il)
+    eventi.append(accesso.uscita)
+    if any(evento is None for evento in eventi):
+        return False
+    return all(prima <= dopo for prima, dopo in zip(eventi, eventi[1:]))
+
+
+@module_required(DirigenzaAccessMixin)
+def statistiche_iter_uffici(request):
+    """Misura il rispetto dell'iter di ricevimento per gli uffici aperti al pubblico."""
+    oggi = timezone.localdate()
+    try:
+        da = date.fromisoformat(request.GET.get("da", ""))
+    except ValueError:
+        da = oggi - timedelta(days=30)
+    try:
+        a = date.fromisoformat(request.GET.get("a", ""))
+    except ValueError:
+        a = oggi
+    if a < da:
+        da, a = a, da
+    inizio = timezone.make_aware(datetime.combine(da, datetime.min.time()))
+    fine = timezone.make_aware(datetime.combine(a + timedelta(days=1), datetime.min.time()))
+    accessi = (AccessoVisitatore.objects
+        .filter(ingresso__gte=inizio, ingresso__lt=fine,
+                ufficio_destinazione__attivo=True,
+                ufficio_destinazione__riceve_pubblico=True)
+        .select_related("ufficio_destinazione"))
+    raggruppati = defaultdict(list)
+    for accesso in accessi:
+        raggruppati[accesso.ufficio_destinazione_id].append(accesso)
+    uffici = Ufficio.objects.filter(attivo=True, riceve_pubblico=True).order_by("nome")
+    righe = []
+    for ufficio in uffici:
+        elenco = raggruppati.get(ufficio.pk, [])
+        chiusi = [x for x in elenco if x.uscita]
+        conformi = [x for x in chiusi if _workflow_conforme(x)]
+        visite = [x for x in elenco if x.tipo_accesso == AccessoVisitatore.TipoAccesso.VISITA]
+        visite_prese = [x for x in visite if x.ingresso_ufficio_il]
+        righe.append({
+            "ufficio": ufficio, "totale": len(elenco),
+            "visite": len(visite), "visite_prese": len(visite_prese),
+            "ricevimenti": sum(x.tipo_accesso == AccessoVisitatore.TipoAccesso.RICEVIMENTO for x in elenco),
+            "fuori": sum(x.spostato_fuori_ufficio_il is not None for x in elenco),
+            "entrati": sum(x.ingresso_ufficio_il is not None for x in elenco),
+            "conclusi": sum(x.visita_conclusa_il is not None for x in elenco),
+            "chiusi": len(chiusi), "aperti": len(elenco) - len(chiusi),
+            "conformi": len(conformi), "anomali": len(chiusi) - len(conformi),
+            "percentuale": round(len(conformi) * 100 / len(chiusi), 1) if chiusi else None,
+        })
+    return render(request, "dashboard/statistiche_iter_uffici.html", {
+        "righe": righe, "da": da.isoformat(), "a": a.isoformat(),
+        "totale": sum(r["totale"] for r in righe),
+    })

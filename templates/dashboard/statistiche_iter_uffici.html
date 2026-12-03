@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Rispetto iter uffici - Controllo Accessi{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div><h1 class="h3 mb-1">Rispetto dell'iter di ricevimento</h1><p class="text-muted mb-0">Solo uffici attivi che ricevono pubblico.</p></div>
+    <a class="btn btn-outline-primary" href="{% url 'dashboard:dirigenza_home' %}">Torna alla dirigenza</a>
+  </div>
+  <form method="get" class="row g-3 align-items-end mb-4">
+    <div class="col-sm-3"><label class="form-label">Dal</label><input class="form-control" type="date" name="da" value="{{ da }}"></div>
+    <div class="col-sm-3"><label class="form-label">Al</label><input class="form-control" type="date" name="a" value="{{ a }}"></div>
+    <div class="col-sm-2"><button class="btn btn-primary" type="submit">Aggiorna</button></div>
+  </form>
+  <div class="alert alert-light border">Accessi registrati nel periodo: <strong>{{ totale }}</strong>. La conformità viene calcolata sui soli accessi chiusi: ingresso → eventuale passaggio fuori ufficio → ingresso in ufficio → conclusione visita (per VIS) → uscita.</div>
+  <div class="table-responsive"><table class="table table-sm table-striped align-middle">
+    <thead><tr><th>Ufficio</th><th>Accessi</th><th>Visite</th><th>Visite prese in carico</th><th>Ricevimenti</th><th>Fuori ufficio</th><th>Dentro ufficio</th><th>Conclusi</th><th>Chiusi</th><th>Aperti</th><th>Iter conformi</th><th>Anomali</th><th>Conformità</th></tr></thead>
+    <tbody>{% for r in righe %}<tr><td><strong>{{ r.ufficio.nome }}</strong></td><td>{{ r.totale }}</td><td>{{ r.visite }}</td><td>{{ r.visite_prese }}</td><td>{{ r.ricevimenti }}</td><td>{{ r.fuori }}</td><td>{{ r.entrati }}</td><td>{{ r.conclusi }}</td><td>{{ r.chiusi }}</td><td>{{ r.aperti }}</td><td class="text-success">{{ r.conformi }}</td><td class="text-danger">{{ r.anomali }}</td><td>{% if r.percentuale is not None %}<strong>{{ r.percentuale }}%</strong>{% else %}<span class="text-muted">n/d</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="13" class="text-center text-muted">Nessun dato nel periodo selezionato.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

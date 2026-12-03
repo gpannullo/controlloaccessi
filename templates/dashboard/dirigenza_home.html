@@ -25,6 +25,17 @@ Dirigenti / Funzionari EQ - Controllo Accessi
     <div class="row g-4">
 
         <div class="col-md-6 col-xl-4">
+            <a href="{% url 'dashboard:statistiche_iter_uffici' %}" class="card h-100 shadow-sm text-decoration-none text-body">
+                <div class="card-body p-4">
+                    <div class="rounded-circle bg-info-subtle text-info-emphasis d-flex align-items-center justify-content-center mb-4" style="width:64px;height:64px;"><span class="fs-2">✓</span></div>
+                    <h2 class="h4">Rispetto iter uffici</h2>
+                    <p class="text-muted">Verifica, per periodo, visite prese in carico e completezza del percorso di ricevimento.</p>
+                    <span class="btn btn-info">Apri monitoraggio</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-xl-4">
             <a
                 href="{% url 'dashboard:statistiche_uffici' %}"
                 class="card h-100 shadow-sm text-decoration-none text-body"
