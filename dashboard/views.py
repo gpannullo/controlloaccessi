@@ -243,6 +243,32 @@ def dashboard_home(request):
 
         uffici_oggi.append(ufficio)
 
+    dipendenti_presenti_dettaglio = []
+    presenti_ids = set(
+        User.objects.filter(
+            is_active=True,
+            stato_presenza=User.StatoPresenza.PRESENTE,
+            assegnazioni_ufficio__attiva=True,
+        ).values_list("pk", flat=True)
+    )
+    for dipendente in User.objects.filter(pk__in=presenti_ids).order_by(
+        "last_name", "first_name", "username"
+    ):
+        assegnazioni = AssegnazioneUfficio.objects.filter(
+            utente=dipendente,
+            attiva=True,
+            ufficio__attivo=True,
+            ufficio__riceve_pubblico=True,
+        ).select_related("ufficio")
+        ricevimento = [a.ufficio for a in assegnazioni if a.ufficio_id in uffici_ricevimento_ids]
+        visita = [a.ufficio for a in assegnazioni if a.ufficio_id in uffici_visita_ids]
+        if ricevimento or visita:
+            dipendente_presenti_dettaglio.append({
+                "utente": dipendente,
+                "ricevimento": ricevimento,
+                "visita": visita,
+            })
+
     calendario_settimanale = []
     uffici_con_personale_presente = set(
         OfficeService
@@ -290,6 +316,8 @@ def dashboard_home(request):
         "numero_visitatori_presenti": len(
             visitatori_presenti
         ),
+        "numero_dipendenti_presenti": len(dipendenti_presenti_dettaglio),
+        "dipendenti_presenti_dettaglio": dipendenti_presenti_dettaglio,
         "visitatori_per_ufficio": visitatori_per_ufficio,
 
         "accessi_giorni_precedenti": (

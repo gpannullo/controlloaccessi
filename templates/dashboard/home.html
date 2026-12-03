@@ -112,6 +112,13 @@
 
             </div>
 
+            <!-- DIPENDENTI PRESENTI -->
+            <div class="col-sm-6 col-xl-4">
+                <button type="button" class="card h-100 shadow-sm border-0 text-start w-100" data-bs-toggle="modal" data-bs-target="#dipendentiPresentiModal">
+                    <div class="card-body w-100"><div class="text-muted">Dipendenti presenti</div><div class="display-6 fw-semibold" id="numero-dipendenti-presenti">{{ numero_dipendenti_presenti }}</div><div class="small text-primary mt-2">Visualizza uffici e attività</div></div>
+                </button>
+            </div>
+
             <!-- UFFICI CHE RICEVONO OGGI -->
 
             <div class="col-sm-6 col-xl-4">
@@ -429,6 +436,15 @@
     <!-- ===================================================== -->
     <!-- MODALE VISITATORI PRESENTI                            -->
     <!-- ===================================================== -->
+
+    <div class="modal fade" id="dipendentiPresentiModal" tabindex="-1" aria-labelledby="dipendentiPresentiModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title fs-5" id="dipendentiPresentiModalLabel">Dipendenti presenti ({{ numero_dipendenti_presenti }})</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button></div>
+            <div class="modal-body"><div class="small text-muted mb-3"><span class="badge text-bg-primary">Blu</span> ricevimento · <span class="badge text-bg-success">Verde</span> visita</div>
+                {% if dipendenti_presenti_dettaglio %}<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Dipendente</th><th>Uffici</th></tr></thead><tbody>{% for riga in dipendenti_presenti_dettaglio %}<tr><td class="fw-semibold">{{ riga.utente.get_full_name|default:riga.utente.username }}</td><td>{% for ufficio in riga.ricevimento %}<span class="badge text-bg-primary me-1 mb-1">{{ ufficio.nome }}</span>{% endfor %}{% for ufficio in riga.visita %}<span class="badge text-bg-success me-1 mb-1">{{ ufficio.nome }}</span>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="text-muted mb-0">Nessun dipendente presente associato agli uffici che ricevono oggi.</p>{% endif %}
+            </div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Chiudi</button></div>
+        </div></div>
+    </div>
 
     <div
             class="modal fade"
