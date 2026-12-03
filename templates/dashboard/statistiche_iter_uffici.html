@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Rispetto iter uffici - Controllo Accessi{% endblock %}
 {% block content %}
 <div class="container-fluid py-4">
@@ -12,9 +12,24 @@
     <div class="col-sm-2"><button class="btn btn-primary" type="submit">Aggiorna</button></div>
   </form>
   <div class="alert alert-light border">Accessi registrati nel periodo: <strong>{{ totale }}</strong>. La conformità viene calcolata sui soli accessi chiusi: ingresso → eventuale passaggio fuori ufficio → ingresso in ufficio → conclusione visita (per VIS) → uscita.</div>
-  <div class="table-responsive"><table class="table table-sm table-striped align-middle">
+  <div class="table-responsive"><table id="tabella-iter-uffici" class="table table-sm table-striped align-middle">
     <thead><tr><th>Ufficio</th><th>Accessi</th><th>Visite</th><th>Visite prese in carico</th><th>Ricevimenti</th><th>Fuori ufficio</th><th>Dentro ufficio</th><th>Conclusi</th><th>Chiusi</th><th>Aperti</th><th>Iter conformi</th><th>Anomali</th><th>Conformità</th></tr></thead>
     <tbody>{% for r in righe %}<tr><td><strong>{{ r.ufficio.nome }}</strong></td><td>{{ r.totale }}</td><td>{{ r.visite }}</td><td>{{ r.visite_prese }}</td><td>{{ r.ricevimenti }}</td><td>{{ r.fuori }}</td><td>{{ r.entrati }}</td><td>{{ r.conclusi }}</td><td>{{ r.chiusi }}</td><td>{{ r.aperti }}</td><td class="text-success">{{ r.conformi }}</td><td class="text-danger">{{ r.anomali }}</td><td>{% if r.percentuale is not None %}<strong>{{ r.percentuale }}%</strong>{% else %}<span class="text-muted">n/d</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="13" class="text-center text-muted">Nessun dato nel periodo selezionato.</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>
+{% endblock %}
+{% block scripts_extra %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const table = document.querySelector('#tabella-iter-uffici');
+    if (!table || typeof DataTable === 'undefined') return;
+    new DataTable(table, {
+        pageLength: 25,
+        lengthMenu: [[10, 25, 50, -1], [10, 25, 50, 'Tutti']],
+        order: [[0, 'asc']],
+        language: { url: '{% static 'vendor/datatables-it.json' %}' },
+        columnDefs: [{ targets: '_all', defaultContent: '' }]
+    });
+});
+</script>
 {% endblock %}

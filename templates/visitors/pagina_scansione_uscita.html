@@ -21,7 +21,8 @@
 </main>
 {% endblock %}
 {% block scripts_extra %}
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+{% load static %}
+<script src="{% static 'vendor/js/html5-qrcode.min.js' %}"></script>
 <script>
 (() => {
   const video = document.getElementById('lettore-qr');
