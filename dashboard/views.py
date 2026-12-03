@@ -263,7 +263,7 @@ def dashboard_home(request):
         ricevimento = [a.ufficio for a in assegnazioni if a.ufficio_id in uffici_ricevimento_ids]
         visita = [a.ufficio for a in assegnazioni if a.ufficio_id in uffici_visita_ids]
         if ricevimento or visita:
-            dipendente_presenti_dettaglio.append({
+            dipendenti_presenti_dettaglio.append({
                 "utente": dipendente,
                 "ricevimento": ricevimento,
                 "visita": visita,
