@@ -11,6 +11,7 @@ from dashboard.dirigenza_views import (
     stato_amministratori,
 )
 from dashboard.live_views import (
+    stato_dipendenti_presenti,
     stato_dashboard_portineria,
 )
 from dashboard.statistiche_views import statistiche_uffici, statistiche_iter_uffici
@@ -38,6 +39,7 @@ urlpatterns = [
     path("", dashboard_home, name="home"),
 
     path("stato-live/", stato_dashboard_portineria, name="stato_live"),
+    path("stato-dipendenti-presenti/", stato_dipendenti_presenti, name="stato_dipendenti_presenti"),
 
     path("dirigenza/", area_dirigenza, name="dirigenza_home"),
 

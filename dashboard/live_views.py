@@ -3,9 +3,13 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from access_control.services.office_service import OfficeService
+from access_control.models import AssegnazioneUfficio
+from django.contrib.auth import get_user_model
 from visitors.models import AccessoVisitatore
 from visitors.permissions import portineria_required
 from visitors.services.capacity_service import CapacityService
+
+User = get_user_model()
 
 
 @portineria_required
@@ -82,3 +86,27 @@ def stato_dashboard_portineria(request):
             "uffici": dati_uffici,
         }
     )
+
+
+@portineria_required
+@require_GET
+def stato_dipendenti_presenti(request):
+    """Dati aggiornati per contatore e modal del personale presente."""
+    assegnazioni = (AssegnazioneUfficio.objects.filter(
+        attiva=True, utente__is_active=True,
+        utente__stato_presenza=User.StatoPresenza.PRESENTE,
+        ufficio__attivo=True, ufficio__riceve_pubblico=True,
+    ).select_related("utente", "ufficio"))
+    ricevimento_ids = set(OfficeService.get_offices_receiving_today().values_list("pk", flat=True))
+    dati = {}
+    for assegnazione in assegnazioni:
+        riga = dati.setdefault(assegnazione.utente_id, {
+            "nome": assegnazione.utente.get_full_name().strip() or assegnazione.utente.username,
+            "username": assegnazione.utente.username,
+            "ricevimento": [], "visita": [],
+        })
+        if assegnazione.ufficio_id in ricevimento_ids:
+            riga["ricevimento"].append(assegnazione.ufficio.nome)
+        else:
+            riga["visita"].append(assegnazione.ufficio.nome)
+    return JsonResponse({"success": True, "dipendenti": sorted(dati.values(), key=lambda x: x["nome"].casefold()), "totale": len(dati)})

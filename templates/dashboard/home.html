@@ -1792,6 +1792,26 @@ document.addEventListener("DOMContentLoaded", function () {
   .visita-sede-table td { overflow-wrap: anywhere; }
 </style>
 <script>
+const dipendentiPresentiUrl = "{% url 'dashboard:stato_dipendenti_presenti' %}";
+async function aggiornaDipendentiPresenti() {
+    const risposta = await fetch(dipendentiPresentiUrl, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+    const dati = await risposta.json();
+    if (!dati.success) return;
+    const contatore = document.querySelector('#numero-dipendenti-presenti');
+    if (contatore) contatore.textContent = dati.totale;
+    const tbody = document.querySelector('#elenco-dipendenti-presenti');
+    if (!tbody) return;
+    const ricerca = document.querySelector('#ricerca-dipendenti-presenti');
+    const query = ricerca ? ricerca.value.trim().toLowerCase() : '';
+    tbody.innerHTML = dati.dipendenti.map(function (d) {
+        const uffici = d.ricevimento.map(n => `<span class="badge text-bg-primary me-1 mb-1">${n}</span>`).join('') + d.visita.map(n => `<span class="badge text-bg-success me-1 mb-1">${n}</span>`).join('');
+        const row = `<tr data-dipendente="${d.nome} ${d.username}"><td class="fw-semibold">${d.nome}</td><td>${uffici}</td></tr>`;
+        return query && !(d.nome + ' ' + d.username).toLowerCase().includes(query) ? row.replace('<tr ', '<tr hidden ') : row;
+    }).join('');
+}
+document.addEventListener('shown.bs.modal', function (event) { if (event.target.id === 'dipendentiPresentiModal') aggiornaDipendentiPresenti(); });
+setInterval(aggiornaDipendentiPresenti, 5000);
+
 document.addEventListener('input', function (event) {
     if (event.target.id !== 'ricerca-dipendenti-presenti') return;
     const query = event.target.value.trim().toLowerCase();
