@@ -101,7 +101,8 @@ def stato_dipendenti_presenti(request):
     dati = {}
     for assegnazione in assegnazioni:
         riga = dati.setdefault(assegnazione.utente_id, {
-            "nome": assegnazione.utente.get_full_name().strip() or assegnazione.utente.username,
+            "nome": " ".join(filter(None, [assegnazione.utente.last_name, assegnazione.utente.first_name])) or assegnazione.utente.username,
+            "cognome_ordinamento": (assegnazione.utente.last_name or assegnazione.utente.username).casefold(),
             "username": assegnazione.utente.username,
             "ricevimento": [], "visita": [],
         })
@@ -109,4 +110,4 @@ def stato_dipendenti_presenti(request):
             riga["ricevimento"].append(assegnazione.ufficio.nome)
         else:
             riga["visita"].append(assegnazione.ufficio.nome)
-    return JsonResponse({"success": True, "dipendenti": sorted(dati.values(), key=lambda x: x["nome"].casefold()), "totale": len(dati)})
+    return JsonResponse({"success": True, "dipendenti": sorted(dati.values(), key=lambda x: (x["cognome_ordinamento"], x["nome"].casefold())), "totale": len(dati)})
