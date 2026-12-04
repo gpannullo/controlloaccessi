@@ -1,0 +1,10 @@
+[Unit]
+Description=Reset notturno presenze utenti senza badge
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=controlloaccessi
+WorkingDirectory=/var/www/controlloaccessi/app
+EnvironmentFile=/etc/controlloaccessi/controlloaccessi.env
+ExecStart=/var/www/controlloaccessi/venv/bin/python manage.py azzera_presenze_senza_badge

@@ -1,0 +1,10 @@
+[Unit]
+Description=Reset notturno presenze utenti senza badge
+
+[Timer]
+OnCalendar=*-*-* 00:05:00
+Persistent=true
+Unit=controlloaccessi-reset-presenze.service
+
+[Install]
+WantedBy=timers.target
