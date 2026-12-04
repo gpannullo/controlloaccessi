@@ -20,6 +20,19 @@ from common.module_access import PortineriaAccessMixin
 PENDING_PASSWORD_CHANGE = "initial_password_change"
 
 
+def _sincronizza_presenza_accesso(user):
+    """Un accesso autenticato vale come presenza per chi non ha badge."""
+    badge = (getattr(user, "badge", "") or "").strip()
+    if badge and not set(badge) <= {"0"}:
+        return
+    if user.stato_presenza in {user.StatoPresenza.ASSENTE, user.StatoPresenza.NON_VERIFICATA}:
+        from django.utils import timezone
+        user.stato_presenza = user.StatoPresenza.PRESENTE
+        user.presenza_verificata_il = timezone.now()
+        user.presenza_fonte = "ACCESSO_LOGIN"
+        user.save(update_fields=["stato_presenza", "presenza_verificata_il", "presenza_fonte"])
+
+
 def _safe_next(request, value):
     if value and url_has_allowed_host_and_scheme(value, {request.get_host()}):
         return value
@@ -64,6 +77,11 @@ class DirectoryLoginView(LoginView):
     """Login AD che intercetta la password provvisoria obbligatoria."""
 
     template_name = "registration/login.html"
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        _sincronizza_presenza_accesso(self.request.user)
+        return response
 
     def get_success_url(self):
         # Preserve the QR landing page without changing other public redirects.
