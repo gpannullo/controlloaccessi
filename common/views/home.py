@@ -3,6 +3,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import render
 from django.utils import timezone
 from accounts.services.directory_admin_service import DirectoryAdminService
+from spid_cie.services import SpidCieService
 from common.module_access import (
     DirectoryAdministrationAccessMixin,
     DirigenzaAccessMixin,
@@ -22,8 +23,10 @@ def home(request):
     """
 
     if request.get_host().split(":", 1)[0].lower() == settings.PUBLIC_CITIZEN_HOST:
+        identity = SpidCieService.identity_from_session(request)
         return render(request, "common/citizen_home.html", {
-            "citizen_authenticated": request.user.is_authenticated,
+            "citizen_authenticated": identity is not None,
+            "citizen_identity": identity,
         })
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path())
