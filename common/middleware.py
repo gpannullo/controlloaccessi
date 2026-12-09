@@ -34,7 +34,7 @@ class HostAccessMiddleware:
             allowed = path.startswith(self.account_paths)
         elif host == settings.PUBLIC_CITIZEN_HOST:
             allowed = path.startswith((
-                "/accounts/", "/account/", "/identita/", "/cittadino/",
+                "/identita/", "/cittadino/",
                 "/prenotazioni/", "/attesa/", "/static/", "/favicon.ico",
             )) or path == "/"
         else:
