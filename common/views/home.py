@@ -1,4 +1,5 @@
-from django.contrib.auth.decorators import login_required
+from django.conf import settings
+from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import render
 from django.utils import timezone
 from accounts.services.directory_admin_service import DirectoryAdminService
@@ -11,7 +12,6 @@ from common.module_access import (
 )
 
 
-@login_required
 def home(request):
     """
     Pagina iniziale dell'applicazione.
@@ -21,6 +21,12 @@ def home(request):
     prova ad accedere alla singola area.
     """
 
+    if request.get_host().split(":", 1)[0].lower() == settings.PUBLIC_CITIZEN_HOST:
+        return render(request, "common/citizen_home.html", {
+            "citizen_authenticated": request.user.is_authenticated,
+        })
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
     has_offices = UfficiAccessMixin.has_module_access(request.user)
     has_dirigenza = DirigenzaAccessMixin.has_module_access(request.user)
     can_portineria = PortineriaAccessMixin.has_module_access(request.user)

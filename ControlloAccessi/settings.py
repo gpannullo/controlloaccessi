@@ -279,6 +279,9 @@ PUBLIC_TICKET_HOST = os.getenv(
 PUBLIC_ACCOUNT_HOST = os.getenv(
     "PUBLIC_ACCOUNT_HOST", "account.comune.aversa.ce.it"
 ).lower()
+PUBLIC_CITIZEN_HOST = os.getenv(
+    "PUBLIC_CITIZEN_HOST", "cittadino.comune.aversa.ce.it"
+).lower()
 INTERNAL_APPLICATION_HOST = os.getenv(
     "INTERNAL_APPLICATION_HOST", "controlloaccessi.comune.aversa.ce.it"
 ).lower()

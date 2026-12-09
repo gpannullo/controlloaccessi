@@ -32,6 +32,11 @@ class HostAccessMiddleware:
             if path == "/":
                 return redirect("my_account")
             allowed = path.startswith(self.account_paths)
+        elif host == settings.PUBLIC_CITIZEN_HOST:
+            allowed = path.startswith((
+                "/accounts/", "/account/", "/identita/", "/cittadino/",
+                "/prenotazioni/", "/attesa/", "/static/", "/favicon.ico",
+            )) or path == "/"
         else:
             # Gli host interni e di sviluppo restano operativi. In produzione
             # il reverse proxy deve rendere raggiungibile quello interno solo
