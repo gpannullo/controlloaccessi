@@ -7,7 +7,7 @@ import saml2
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ["SPID_GATEWAY_DJANGO_SECRET_KEY"]
 DEBUG = os.getenv("SPID_GATEWAY_DEBUG", "False").lower() in {"1", "true", "yes", "on"}
-ALLOWED_HOSTS = [os.getenv("SPID_GATEWAY_HOST", "prenotazioni.comune.aversa.ce.it")]
+ALLOWED_HOSTS = [os.getenv("SPID_GATEWAY_HOST", "cittadino.comune.aversa.ce.it")]
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -38,7 +38,7 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-SPID_BASE_URL = os.getenv("SPID_BASE_URL", "https://prenotazioni.comune.aversa.ce.it")
+SPID_BASE_URL = os.getenv("SPID_BASE_URL", "https://cittadino.comune.aversa.ce.it")
 SPID_URLS_PREFIX = "identita/spid"
 SPID_ACS_URL_PATH = f"{SPID_URLS_PREFIX}/acs/"
 SPID_SLO_POST_URL_PATH = f"{SPID_URLS_PREFIX}/ls/post/"

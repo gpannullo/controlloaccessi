@@ -386,7 +386,7 @@ SPID_CIE = {
 # Gateway SAML separato: la chiave è condivisa solo fra gateway e applicazione.
 SPID_GATEWAY = {
     "ENABLED": os.getenv("SPID_GATEWAY_ENABLED", "False").lower() in {"1", "true", "yes", "on"},
-    "BASE_URL": os.getenv("SPID_GATEWAY_BASE_URL", "https://prenotazioni.comune.aversa.ce.it/identita/spid"),
+    "BASE_URL": os.getenv("SPID_GATEWAY_BASE_URL", "https://cittadino.comune.aversa.ce.it/identita/spid"),
     "SHARED_SECRET": os.getenv("SPID_GATEWAY_SHARED_SECRET", ""),
     "MAX_AGE_SECONDS": int(os.getenv("SPID_GATEWAY_MAX_AGE_SECONDS", "60")),
 }
