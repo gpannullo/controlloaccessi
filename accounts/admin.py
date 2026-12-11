@@ -10,6 +10,8 @@ from access_control.models import GruppoOrganizzativo, Ufficio
 from .models import CustomUser
 from prenotazioni.models import PersonaleWordPress
 from prenotazioni.wordpress_connector import WordPressConnectorError, crea_persona_pubblica_wordpress
+from presenze_qr.models import Timbratura
+from django.utils import timezone
 
 
 class UtenteUfficioFilter(admin.SimpleListFilter):
@@ -133,7 +135,42 @@ class CustomUserAdmin(UserAdmin):
         "imposta_tecnici",
         "imposta_disuso",
         "crea_persone_pubbliche_wordpress",
+        "riallinea_stato_presenza",
     )
+
+    @admin.action(description="Riallinea stato presenza dalle timbrature")
+    def riallinea_stato_presenza(self, request, queryset):
+        aggiornati = 0
+        senza_timbrature = 0
+        for utente in queryset:
+            ultima = Timbratura.objects.filter(
+                utente=utente, annullata=False
+            ).order_by("-registrata_il", "-pk").first()
+            if ultima is None:
+                senza_timbrature += 1
+                continue
+            utente.stato_presenza = (
+                CustomUser.StatoPresenza.PRESENTE
+                if ultima.verso == "I"
+                else CustomUser.StatoPresenza.ASSENTE
+            )
+            utente.presenza_verificata_il = timezone.now()
+            utente.presenza_fonte = ultima.origine
+            utente.ultima_timbratura_il = ultima.registrata_il
+            utente.ultima_timbratura_verso = ultima.verso
+            utente.ultima_timbratura_causale = ultima.causale
+            utente.save(update_fields=(
+                "stato_presenza", "presenza_verificata_il", "presenza_fonte",
+                "ultima_timbratura_il", "ultima_timbratura_verso",
+                "ultima_timbratura_causale",
+            ))
+            aggiornati += 1
+        self.message_user(
+            request,
+            f"Riallineamento completato: {aggiornati} utenti aggiornati; "
+            f"{senza_timbrature} senza timbrature valide.",
+            messages.SUCCESS,
+        )
 
     @admin.display(boolean=True, description="Autenticazione locale")
     def autenticazione_locale_badge(self, obj):
