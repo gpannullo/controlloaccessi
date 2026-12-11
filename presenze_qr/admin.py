@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
+from django.db import transaction
+import uuid
 from .models import Postazione, Timbratura, Attivita, GruppoPresenze, GiustificativoPresenza, AutodichiarazioneTimbratura
 
 
@@ -18,6 +20,43 @@ class AutodichiarazioneTimbraturaAdmin(admin.ModelAdmin):
     list_filter = ('stato', 'verso', 'gruppo')
     search_fields = ('utente__username', 'utente__last_name')
     readonly_fields = ('token_approvazione', 'creata_il', 'approvata_il', 'approvata_da', 'timbratura')
+    actions = ('riallinea_timbrature',)
+
+    @admin.action(description='Riallinea timbrature dalle autodichiarazioni approvate')
+    def riallinea_timbrature(self, request, queryset):
+        create_count = 0
+        skipped_count = 0
+        for dichiarazione in queryset.select_related('utente').filter(
+            stato=AutodichiarazioneTimbratura.Stato.APPROVATA,
+            timbratura__isnull=True,
+        ):
+            # Se esiste già un movimento successivo, non ricostruiamo nulla:
+            # significa che la presenza è stata registrata con un altro canale.
+            if Timbratura.objects.filter(
+                utente=dichiarazione.utente,
+                annullata=False,
+                registrata_il__gt=dichiarazione.registrata_il,
+            ).exists():
+                skipped_count += 1
+                continue
+            with transaction.atomic():
+                timbratura = Timbratura.objects.create(
+                    utente=dichiarazione.utente,
+                    generazione=uuid.uuid4(),
+                    origine='AUTODICHIARATA',
+                    registrata_il=dichiarazione.registrata_il,
+                    verso=dichiarazione.verso,
+                    verso_originale=dichiarazione.verso,
+                    badge=getattr(dichiarazione.utente, 'badge', '') or '',
+                )
+                dichiarazione.timbratura = timbratura
+                dichiarazione.save(update_fields=('timbratura',))
+                create_count += 1
+        self.message_user(
+            request,
+            f'Riallineamento completato: {create_count} timbrature create, '
+            f'{skipped_count} non modificate perché risultano movimenti successivi.',
+        )
 
 
 @admin.register(GruppoPresenze)
