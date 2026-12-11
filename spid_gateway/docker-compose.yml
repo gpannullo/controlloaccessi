@@ -7,3 +7,12 @@ services:
       - "127.0.0.1:8010:8010"
     volumes:
       - /etc/controlloaccessi/spid:/etc/controlloaccessi/spid:ro
+    command: >
+      gunicorn
+      --bind 0.0.0.0:8010
+      --workers 2
+      --capture-output
+      --error-logfile -
+      --access-logfile -
+      --log-level debug
+      config.wsgi:application
