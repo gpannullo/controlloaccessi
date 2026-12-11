@@ -29,6 +29,17 @@
 
 <body class="bg-light">
 
+    {% if messages %}
+    <div class="container pt-3" id="site-messages">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show{% if 'success' in message.tags %} auto-dismiss-success{% endif %}" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     {% block content %}
     {% endblock %}
 
@@ -42,7 +53,7 @@
     <script>document.querySelectorAll('[title="Nota della portineria"]').forEach(e=>{e.title='Note aggiuntive';e.innerHTML='<i class="bi bi-sticky"></i>'});document.querySelectorAll('[title="Nessuna nota della portineria"]').forEach(e=>{e.title='Nessuna nota aggiuntiva';e.innerHTML='<i class="bi bi-sticky"></i>'});document.querySelectorAll('.modal[id^="nota-portineria"] .modal-title').forEach(e=>e.textContent='Note aggiuntive');</script>
     <script>
         window.setTimeout(function () {
-            document.querySelectorAll('.alert.alert-success.alert-dismissible').forEach(function (alert) {
+            document.querySelectorAll('.alert.auto-dismiss-success').forEach(function (alert) {
                 bootstrap.Alert.getOrCreateInstance(alert).close();
             });
         }, 5000);
