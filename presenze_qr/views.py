@@ -117,13 +117,15 @@ def approva_autodichiarazione(request, token):
     if dichiarazione.gruppo.referente_id != request.user.pk:
         raise PermissionDenied
     if dichiarazione.stato != AutodichiarazioneTimbratura.Stato.IN_ATTESA:
-        return JsonResponse({"success": False, "error": "Richiesta già gestita."}, status=409)
+        messages.warning(request, "Questa autodichiarazione è già stata gestita.")
+        return redirect("presenze_qr:referente")
     approvata = request.POST.get("esito") == "approva"
     dichiarazione.stato = AutodichiarazioneTimbratura.Stato.APPROVATA if approvata else AutodichiarazioneTimbratura.Stato.RIFIUTATA
     dichiarazione.approvata_il = timezone.now()
     dichiarazione.approvata_da = request.user
     dichiarazione.save(update_fields=["stato", "approvata_il", "approvata_da"])
-    return JsonResponse({"success": True, "stato": dichiarazione.get_stato_display()})
+    messages.success(request, "Approvazione avvenuta con successo." if approvata else "Rifiuto avvenuto con successo.")
+    return redirect("presenze_qr:referente")
 
 
 @protetta()
@@ -191,8 +193,11 @@ def gestisci_giustificativo(request, pk):
     from .models import GiustificativoPresenza
     item = get_object_or_404(GiustificativoPresenza.objects.select_related("gruppo"), pk=pk, gruppo__referente=request.user)
     if item.stato != GiustificativoPresenza.Stato.IN_ATTESA:
-        return JsonResponse({"success": False, "error": "Richiesta già gestita."}, status=409)
-    item.stato = GiustificativoPresenza.Stato.APPROVATO if request.POST.get("esito") == "approva" else GiustificativoPresenza.Stato.RIFIUTATO
+        messages.warning(request, "Questo giustificativo è già stato gestito.")
+        return redirect("presenze_qr:referente")
+    approvato = request.POST.get("esito") == "approva"
+    item.stato = GiustificativoPresenza.Stato.APPROVATO if approvato else GiustificativoPresenza.Stato.RIFIUTATO
     item.approvato_il = timezone.now(); item.approvato_da = request.user
     item.save(update_fields=["stato", "approvato_il", "approvato_da"])
+    messages.success(request, "Approvazione avvenuta con successo." if approvato else "Rifiuto avvenuto con successo.")
     return redirect("presenze_qr:referente")
