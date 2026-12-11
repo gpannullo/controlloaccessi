@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
+from django.utils import timezone
 from django.db import transaction
 import uuid
 from .models import Postazione, Timbratura, Attivita, GruppoPresenze, GiustificativoPresenza, AutodichiarazioneTimbratura
@@ -51,6 +52,14 @@ class AutodichiarazioneTimbraturaAdmin(admin.ModelAdmin):
                 )
                 dichiarazione.timbratura = timbratura
                 dichiarazione.save(update_fields=('timbratura',))
+                type(dichiarazione.utente).objects.filter(pk=dichiarazione.utente.pk).update(
+                    stato_presenza='PRE' if timbratura.verso == 'I' else 'ASS',
+                    presenza_fonte='AUTODICHIARATA',
+                    presenza_verificata_il=timezone.now(),
+                    ultima_timbratura_il=timbratura.registrata_il,
+                    ultima_timbratura_verso=timbratura.verso,
+                    ultima_timbratura_causale='AUTO',
+                )
                 create_count += 1
         self.message_user(
             request,

@@ -137,6 +137,14 @@ def approva_autodichiarazione(request, token):
                 ip=getattr(request, "presenze_ip", None),
                 badge=(getattr(dichiarazione.utente, "badge", "") or ""),
             )
+            dichiarazione.utente.__class__.objects.filter(pk=dichiarazione.utente.pk).update(
+                stato_presenza="PRE" if timbratura.verso == "I" else "ASS",
+                presenza_fonte="AUTODICHIARATA",
+                presenza_verificata_il=timezone.now(),
+                ultima_timbratura_il=timbratura.registrata_il,
+                ultima_timbratura_verso=timbratura.verso,
+                ultima_timbratura_causale="AUTO",
+            )
             dichiarazione.timbratura = timbratura
             dichiarazione.save(update_fields=["stato", "approvata_il", "approvata_da", "timbratura"])
     else:
