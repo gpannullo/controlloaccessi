@@ -1,11 +1,13 @@
 import base64
 from datetime import timedelta, date
 import calendar
+import uuid
 from functools import wraps
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import JsonResponse, Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -123,7 +125,22 @@ def approva_autodichiarazione(request, token):
     dichiarazione.stato = AutodichiarazioneTimbratura.Stato.APPROVATA if approvata else AutodichiarazioneTimbratura.Stato.RIFIUTATA
     dichiarazione.approvata_il = timezone.now()
     dichiarazione.approvata_da = request.user
-    dichiarazione.save(update_fields=["stato", "approvata_il", "approvata_da"])
+    if approvata:
+        with transaction.atomic():
+            timbratura = Timbratura.objects.create(
+                utente=dichiarazione.utente,
+                generazione=uuid.uuid4(),
+                origine="AUTODICHIARATA",
+                registrata_il=dichiarazione.registrata_il,
+                verso=dichiarazione.verso,
+                verso_originale=dichiarazione.verso,
+                ip=getattr(request, "presenze_ip", None),
+                badge=(getattr(dichiarazione.utente, "badge", "") or ""),
+            )
+            dichiarazione.timbratura = timbratura
+            dichiarazione.save(update_fields=["stato", "approvata_il", "approvata_da", "timbratura"])
+    else:
+        dichiarazione.save(update_fields=["stato", "approvata_il", "approvata_da"])
     messages.success(request, "Approvazione avvenuta con successo." if approvata else "Rifiuto avvenuto con successo.")
     return redirect("presenze_qr:referente")
 
