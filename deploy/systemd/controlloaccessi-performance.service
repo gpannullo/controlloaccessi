@@ -1,0 +1,17 @@
+[Unit]
+Description=Monitoraggio performance VM ControlloAccessi
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/var/www/controlloaccessi/app
+Environment=RETENTION_DAYS=14
+Environment=MONITOR_HOST=http://127.0.0.1:8000
+ExecStart=/var/www/controlloaccessi/app/deploy/diagnostics/monitor-performance.sh 60 /var/log/controlloaccessi/performance
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
