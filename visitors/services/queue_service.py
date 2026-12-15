@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.contrib.auth import get_user_model
 
 from visitors.services.capacity_service import CapacityService
+from access_control.services.office_service import OfficeService
 
 User = get_user_model()
 from audit.services.audit_service import AuditService
@@ -185,6 +186,24 @@ class QueueService:
         )
 
         ufficio = accesso.ufficio_destinazione
+
+        # Prima dell'inizio della fascia di ricevimento (o durante una pausa)
+        # il visitatore deve restare nella hall, anche se c'è personale
+        # presente. Potrà essere promosso quando l'ufficio sarà aperto.
+        if not OfficeService.is_open_for_public(ufficio, timezone.now()):
+            accesso.stato_coda = AccessoVisitatore.StatoCoda.HALL
+            accesso.spostato_fuori_ufficio_il = None
+            accesso.save(update_fields=["stato_coda", "spostato_fuori_ufficio_il"])
+            cls._audit(
+                user=operatore,
+                accesso=accesso,
+                descrizione=(
+                    f"Accesso {accesso.pk}: visitatore inserito nella hall; "
+                    f"l'ufficio {ufficio.nome} non è ancora aperto al pubblico."
+                ),
+                ip_address=ip_address,
+            )
+            return accesso
 
         # La disponibilita dipende dalla presenza effettiva del personale
         # assegnato, non dal calendario delle fasce di ricevimento.
